@@ -15,7 +15,7 @@ async def get_campus():
         msg = ""
         for i, campus in enumerate(campus_all):
             msg += str(i) + '  ' + campus['name'] + '\n'
-        msg += '选择校区，如0或1'
+        msg += f'选择校区，输入0-{len(campus_all)-1}的数字'
         return msg, campus_all
 
 
@@ -38,7 +38,10 @@ async def get_building(campus):
                 count = 0
                 msg_list.append(msg)
                 msg = ""
-        msg += '选择楼栋，如0或1'
+        if msg_list:
+            msg += f'选择楼栋，输入0-{len(building_all)-1}的数字'
+        else:
+            msg += f'选择楼栋，输入0-{len(building_all)-1}的数字'
         msg_list.append(msg)
         return msg_list, building_all
 
@@ -55,14 +58,17 @@ async def get_room(campus, building):
         msg = ""
         count = 0
         msg_list = []
-        for i, building in enumerate(room_all):
+        for i, room in enumerate(room_all):
             count += 1
-            msg += str(i) + '  ' + building['name'] + '\n'
+            msg += str(i) + '  ' + room['name'] + '\n'
             if count == 100:
                 count = 0
                 msg_list.append(msg)
                 msg = ""
-        msg += '选择房间，如0或1'
+        if msg_list:
+            msg += f'选择房间，输入0-{len(room_all)-1}的数字'
+        else:
+            msg += f'选择房间，输入0-{len(room_all)-1}的数字'
         msg_list.append(msg)
         return msg_list, room_all
 

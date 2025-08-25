@@ -68,37 +68,68 @@ async def _(bot: Bot, event: Event, args: Message = CommandArg()):
                 try:
                     logger.info("绑定新的宿舍")
                     msg, campus_all = await get_campus()
-                    if (campus_msg := await prompt(msg)) is None:
+                    await npu_electric.send("请选择校区：")
+                    await npu_electric.send(msg)
+                    if (campus_msg := await prompt("")) is None:
                         await npu_electric.finish("已超时，本次绑定结束")
                     
+                    campus_input = campus_msg.extract_plain_text().strip()
+                    if campus_input == "停止":
+                        await npu_electric.finish("已停止，本次绑定结束")
+                    
+                    try:
+                        campus_index = int(campus_input)
+                        if campus_index < 0 or campus_index >= len(campus_all):
+                            await npu_electric.finish(f"校区编号无效，请输入0-{len(campus_all)-1}之间的数字")
+                        campus = campus_all[campus_index]['value']
+                    except ValueError:
+                        await npu_electric.finish("请输入有效的数字")
+                    
                     folder_path = os.path.join(os.path.dirname(__file__), 'data', event.get_user_id())
-                    campus = campus_all[int(campus_msg.extract_plain_text().strip())]['value']
                     msg_list, building_all = await get_building(campus)
                     msg_all = []
                     for msg in msg_list:
                         msg_all.append(MessageSegment.text(msg))
-                    await npu_electric.send("请选择楼栋，如0或1，输入停止可终止本次绑定")
+                    await npu_electric.send("请选择楼栋，输入停止可终止本次绑定")
                     await send_forward_msg(bot, event, (await bot.get_login_info())["nickname"], str(event.self_id), msg_all)
                     
                     if (building_msg := await prompt("")) is None:
                         await npu_electric.finish("已超时，本次绑定结束")
-                    if building_msg.extract_plain_text().strip() == "停止":
+                    
+                    building_input = building_msg.extract_plain_text().strip()
+                    if building_input == "停止":
                         await npu_electric.finish("已停止，本次绑定结束")
                     
-                    building = building_all[int(building_msg.extract_plain_text().strip())]['value']
+                    try:
+                        building_index = int(building_input)
+                        if building_index < 0 or building_index >= len(building_all):
+                            await npu_electric.finish(f"楼栋编号无效，请输入0-{len(building_all)-1}之间的数字")
+                        building = building_all[building_index]['value']
+                    except ValueError:
+                        await npu_electric.finish("请输入有效的数字")
+                    
                     msg_list, room_all = await get_room(campus, building)
                     msg_all = []
                     for msg in msg_list:
                         msg_all.append(MessageSegment.text(msg))
-                    await npu_electric.send("请选择房间，如0或1，输入停止可终止本次绑定")
+                    await npu_electric.send("请选择房间，输入停止可终止本次绑定")
                     await send_forward_msg(bot, event, (await bot.get_login_info())["nickname"], str(event.self_id), msg_all)
                     
                     if (room_msg := await prompt("")) is None:
                         await npu_electric.finish("已超时，本次绑定结束")
-                    if room_msg.extract_plain_text().strip() == "停止":
+                    
+                    room_input = room_msg.extract_plain_text().strip()
+                    if room_input == "停止":
                         await npu_electric.finish("已停止，本次绑定结束")
                     
-                    room = room_all[int(room_msg.extract_plain_text().strip())]['value']
+                    try:
+                        room_index = int(room_input)
+                        if room_index < 0 or room_index >= len(room_all):
+                            await npu_electric.finish(f"房间编号无效，请输入0-{len(room_all)-1}之间的数字")
+                        room = room_all[room_index]['value']
+                    except ValueError:
+                        await npu_electric.finish("请输入有效的数字")
+                    
                     data = {'campus': campus, 'building': building, 'room': room}
                     electric_left, information_all = await get_electric_left(campus, building, room)
                     
@@ -107,10 +138,9 @@ async def _(bot: Bot, event: Event, args: Message = CommandArg()):
                     
                     await npu_electric.send(f'{information_all}，当前剩余电量：{electric_left}')
                     await npu_electric.finish(f"每天{global_config.npu_ele_check_hour}点会自动定时查询，电费小于{global_config.npu_ele_alert_threshold}时会自动提示充值")
-                except (ValueError, IndexError):
-                    await npu_electric.finish("值错误或数组越界，本次绑定已结束，请输入 电费绑定 重新开始")
                 except Exception as e:
-                    raise e
+                    logger.error(f"绑定过程中出现错误: {e}")
+                    await npu_electric.finish("绑定过程中出现错误，请重试")
             elif msg == "解绑":
                 folder_path = os.path.join(os.path.dirname(__file__), 'data', event.get_user_id())
                 electric_path = os.path.join(folder_path, 'electric.json')
